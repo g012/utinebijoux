@@ -1,3 +1,19 @@
+<%
+# The server's SSH port is closed to the internet: at home it is reached
+# directly, and from anywhere else through the Cloudflare tunnel, which wants
+# a Cloudflare Access login first (`cloudflared access login
+# https://ssh.gros.bid`). The address comes from ~/.ssh/config, so that it is
+# written in one place. KAMAL_VIA_TUNNEL=1 forces the tunnel, for a foreign
+# network that happens to hold the same address. script/userve-ssh makes the
+# same choice for the scripts that reach the server outside Kamal.
+require "socket"
+server_address = Net::SSH::Config.for("userve")[:host_name] || "userve"
+via_tunnel = ENV["KAMAL_VIA_TUNNEL"] == "1" || begin
+  Socket.tcp(server_address, 22, connect_timeout: 1) { false }
+rescue SystemCallError, SocketError
+  true
+end
+%>
 # Kamal 2 deployment of titine.gros.bid on userve, alongside other Kamal apps
 # sharing the same kamal-proxy. See deploy/userve/README.md.
 service: titine
@@ -32,6 +48,9 @@ registry:
 
 ssh:
   user: g012
+<% if via_tunnel %>
+  proxy_command: cloudflared access ssh --hostname ssh.gros.bid
+<% end %>
 
 builder:
   arch: amd64

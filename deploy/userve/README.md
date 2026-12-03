@@ -10,6 +10,8 @@ With SSH access to `userve` (as `g012`) and Docker running locally, commit appli
 bin/kamal deploy
 ```
 
+The server's SSH port is closed to the internet. At home, Kamal and the deployment scripts reach `userve` directly; anywhere else they go through the Cloudflare tunnel, which needs a Cloudflare Access login first (`cloudflared access login https://ssh.gros.bid`). `KAMAL_VIA_TUNNEL=1` forces the tunnel.
+
 Kamal builds the committed Git revision locally, pushes it to a local registry (`localhost:5555`) that `userve` pulls through an SSH tunnel, then:
 
 1. `pre-deploy` hook (`.kamal/hooks/pre-deploy`): installs `deploy/userve/backup.sh` on userve and backs up the database and photos.

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# ssh to userve, for the deployment scripts: directly at home, and through the
+# Cloudflare tunnel from anywhere else, since the server's SSH port is closed
+# to the internet. The tunnel wants a Cloudflare Access login first
+# (`cloudflared access login https://ssh.gros.bid`). KAMAL_VIA_TUNNEL=1 forces
+# the tunnel; config/deploy.yml makes the same choice for Kamal itself.
+set -euo pipefail
+host="${USERVE_HOST:-userve}"
+options=(-o BatchMode=yes -o ConnectTimeout=10)
+
+address=$(ssh -G "$host" | sed -n 's/^hostname //p')
+if [ "${KAMAL_VIA_TUNNEL:-}" = 1 ] || ! timeout 1 bash -c "exec 3<>/dev/tcp/$address/22" 2>/dev/null; then
+  options+=(-o "ProxyCommand=cloudflared access ssh --hostname ssh.gros.bid")
+fi
+
+exec ssh "${options[@]}" "$host" "$@"
